@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <!-- © 2026 YUCCHI. 無断複製・再配布禁止 -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light only">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <title>施術タイマー | Refre Session Timer | ✿ YUCCHI ✿</title>
+  <meta name="description" content="施術タイマー：届いた注文を貼り付けるだけで、メニューを順番に計れるタイマー。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light only;
+      /* カラーパレット 15 Ocean Breeze */
+      --bg: #E6F0F0;
+      --surface: #FFFFFF;
+      --primary: #4F8792;
+      --primary-soft: #D4E6EB;
+      --secondary: #E8F4F4;
+      --pink: #F2E8E8;
+      --text: #4A5F65;
+      --text-sub: #607880;
+      --border: #C4DADE;
+      --track: #D4E6EB;
+      --brand: #B47C8C;
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+    @media (prefers-color-scheme: dark) {
+      html { background: #E6F0F0 !important; }
+      body { background-color: #E6F0F0 !important; color: #4A5F65 !important; }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Kaku Gothic ProN', sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      padding-bottom: calc(40px + env(safe-area-inset-bottom));
+      -webkit-text-size-adjust: 100%;
+    }
+    [hidden] { display: none !important; }
+    .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+
+    /* ===== ヘッダー ===== */
+    header { text-align: center; padding: 18px 20px 12px; }
+    @media (min-width: 680px) { header { padding: 36px 20px 12px; } }
+    header h1 { font-size: clamp(17px, 4vw, 22px); font-weight: 500; letter-spacing: .10em; line-height: 1.4; margin-bottom: 5px; }
+    header h2 { font-family: 'Cormorant Garamond', serif; font-size: clamp(22px, 5vw, 36px); font-weight: 400; letter-spacing: .14em; line-height: 1.2; margin-bottom: 10px; }
+    header .title-ja-sub {
+      font-size: 15px; font-weight: 500; letter-spacing: .06em; opacity: .65; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+    }
+    header .title-ja-sub::before, header .title-ja-sub::after { content: ''; display: block; width: 28px; height: 1px; background: currentColor; opacity: .45; flex-shrink: 0; }
+    @media (max-width: 420px) {
+      header .title-ja-sub { font-size: 13px; gap: 8px; }
+      header .title-ja-sub::before, header .title-ja-sub::after { width: 16px; }
+    }
+    header .brand {
+      font-family: 'Cormorant Garamond', serif; font-size: 14px; font-weight: 400; color: var(--brand);
+      padding-top: 0; display: inline-block; line-height: 1.4; text-decoration: none; transition: opacity .15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    header .brand .brand-deco { font-size: .75em; display: inline-block; vertical-align: .05em; }
+    @media (hover: hover) { header .brand:hover { opacity: .65; } }
+    header .data-hint { font-size: 10px; color: var(--text-sub); opacity: .85; letter-spacing: .04em; margin-top: 10px; line-height: 1.7; text-align: center; padding: 0 16px; }
+
+    /* ===== カード・ボタン ===== */
+    .card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 16px; margin-top: 14px; }
+    .card h3 { font-size: 13px; font-weight: 700; color: var(--text-sub); letter-spacing: .08em; margin-bottom: 8px; }
+    .btn {
+      font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: .06em;
+      border-radius: 12px; border: 1.5px solid var(--primary); background: var(--primary); color: #fff;
+      padding: 12px 22px 14px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      transition: background .15s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn[disabled] { opacity: .4; cursor: default; }
+    .btn.ghost { background: #fff; color: var(--text-sub); border-color: var(--border); }
+    .btn.block { display: block; width: 100%; }
+    .btn.big { font-size: 16px; padding: 16px 22px 18px; }
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+    .btn-row .btn { flex: 1; padding-left: 8px; padding-right: 8px; }
+
+    /* ===== 貼り付け ===== */
+    textarea {
+      width: 100%; min-height: 150px; resize: vertical;
+      font-family: inherit; font-size: 16px; line-height: 1.7; color: var(--text);
+      background: var(--secondary); border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; outline: none;
+    }
+    textarea:focus { border-color: var(--primary); background: #fff; }
+    .hint { font-size: 12px; color: var(--text-sub); line-height: 1.9; margin-bottom: 10px; }
+    .small-link { display: block; margin: 6px auto 0; background: none; border: none; font-family: inherit; font-size: 12px; color: var(--text-sub); letter-spacing: .06em; text-decoration: underline; text-underline-offset: 3px; padding: 12px 24px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .err { font-size: 12px; color: var(--brand); margin-top: 8px; line-height: 1.8; }
+
+    /* ===== ステップ一覧 ===== */
+    .who { font-size: 16px; font-weight: 700; text-align: center; margin-bottom: 6px; }
+    .step { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-top: 1px solid var(--border); transition: background .15s; border-radius: 8px; }
+    .step:first-of-type { border-top: none; }
+    .step .no { width: 22px; height: 22px; border-radius: 50%; background: var(--primary-soft); color: var(--text-sub); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .step .nm { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; line-height: 1.45; }
+    .step .nm small { display: block; font-size: 11px; color: var(--brand); letter-spacing: .08em; font-weight: 700; }
+    .step .tm { font-size: 14px; color: var(--text-sub); white-space: nowrap; }
+    .step.now { background: var(--secondary); }
+    .step.now .no { background: var(--primary); color: #fff; }
+    .step.next .no { background: #fff; border: 1.5px solid var(--primary); color: var(--primary); }
+    .step.done { opacity: .5; }
+    .step.done .no { background: var(--border); }
+    .free-note { margin: 4px 0 8px; background: var(--pink); border-radius: 12px; padding: 10px 14px; font-size: 14px; line-height: 1.7; }
+    .free-note small { display: block; font-size: 11px; font-weight: 700; color: var(--brand); letter-spacing: .08em; }
+    .total { margin-top: 10px; background: var(--secondary); border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; }
+
+    /* ===== ダイヤル ===== */
+    .dial-wrap { position: relative; width: min(250px, 70vw); aspect-ratio: 1; margin: 6px auto 4px; }
+    .dial-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .dial-wrap circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+    .ring-bg { stroke: var(--track); }
+    .ring-fg { stroke: var(--primary); transition: stroke .3s; }
+    .dial-wrap.wait .ring-fg, .dial-wrap.done .ring-fg { stroke: var(--brand); }
+    .dial-wrap.wait .ring-fg { animation: pulse 1.6s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { .dial-wrap.wait .ring-fg { animation: none; } }
+    .dial-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 26px; gap: 4px; }
+    .dl-name { font-size: 15px; font-weight: 700; line-height: 1.4; max-width: 100%; word-break: auto-phrase; text-wrap: balance; }
+    .dl-time { font-size: clamp(34px, 11vw, 46px); font-weight: 500; letter-spacing: .02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .dl-time.txt { font-size: 22px; font-weight: 700; }
+    .dl-sub { font-size: 11px; color: var(--text-sub); line-height: 1.6; max-width: 100%; }
+
+    /* ===== モーダル ===== */
+    .overlay { position: fixed; inset: 0; z-index: 100; background: rgba(74,95,101,.38); display: none; align-items: center; justify-content: center; padding: 16px; }
+    .overlay.open { display: flex; }
+    .modal { background: #fff; border-radius: var(--radius); width: 100%; max-width: 340px; padding: 22px 18px 16px; }
+    .modal .msg { text-align: center; font-size: 13px; line-height: 1.9; margin-bottom: 16px; text-wrap: balance; word-break: auto-phrase; }
+
+    /* ===== 説明の開閉・フッター ===== */
+    .foot { max-width: 640px; margin: 24px auto 0; padding: 0 16px; }
+    .foot-stack { display: flex; flex-direction: column; gap: 6px; }
+    .data-note { width: 100%; border-radius: var(--radius-sm); overflow: hidden; border: 1.5px solid var(--border); background: var(--surface); margin-bottom: 2px; }
+    .data-note-btn { width: 100%; background: none; border: none; padding: 11px 16px; font-family: inherit; font-size: 12px; font-weight: 700; color: var(--text-sub); cursor: pointer; display: flex; align-items: center; justify-content: space-between; letter-spacing: .06em; transition: background .15s; }
+    .data-note-btn:hover { background: #F1F8F8; }
+    .data-note-arrow { font-size: 10px; transition: transform .25s ease; display: inline-block; color: var(--text-sub); opacity: .6; }
+    .data-note.open .data-note-arrow { transform: rotate(180deg); }
+    .data-note-body { display: none; padding: 12px 16px 14px; font-size: 11px; color: var(--text-sub); line-height: 2.0; border-top: 1px solid var(--border); }
+    .data-note.open .data-note-body { display: block; }
+    .data-note-body p { margin-bottom: 6px; }
+    .data-note-body p:last-child { margin-bottom: 0; }
+    .reload-latest-btn { display: block; width: 240px; max-width: 100%; margin: 12px auto 0; padding: 9px 16px 11px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; font-family: 'Zen Maru Gothic', sans-serif; font-size: 13px; font-weight: 700; color: var(--text-sub); letter-spacing: .04em; cursor: pointer; transition: background .15s; -webkit-tap-highlight-color: transparent; }
+    .reload-latest-btn:hover { background: #F1F8F8; }
+    .reload-latest-btn:active { transform: scale(.97); }
+    .x-footer-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px 0; }
+    .x-footer-icons { display: flex; align-items: center; gap: 8px; }
+    .x-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px; border: 1.5px solid var(--border); background: var(--surface); text-decoration: none; transition: background .2s, border-color .2s; -webkit-tap-highlight-color: transparent; position: relative; }
+    .x-icon-btn svg { fill: var(--text-sub); }
+    .x-icon-btn:hover { background: #F1F8F8; }
+    .last-updated { margin-left: auto; font-size: 10px; color: var(--text-sub); letter-spacing: .06em; opacity: .85; }
+    @media (hover: hover) {
+      .x-icon-btn::after { content: attr(data-tooltip); position: absolute; bottom: calc(100% + 6px); left: 0; transform: translateY(4px); background: var(--text); color: #fff; font-size: 10px; letter-spacing: .04em; padding: 4px 8px; border-radius: 6px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 20; }
+      .x-icon-btn:hover::after { opacity: .88; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body id="top">
+
+<header>
+  <h1>施術タイマー</h1>
+  <h2>Refre Session Timer</h2>
+  <div class="title-ja-sub">注文を貼り付けて、順番に計れます</div>
+  <div class="brand"><span class="brand-deco">✿</span>&nbsp;&nbsp;Y&nbsp;U&nbsp;C&nbsp;C&nbsp;H&nbsp;I&nbsp;&nbsp;<span class="brand-deco">✿</span></div>
+  <div class="data-hint">データはこの端末の中に保存されます</div>
+</header>
+
+<main class="wrap">
+
+  <!-- 貼り付け -->
+  <div class="card" id="pasteCard">
+    <h3>注文を貼り付け</h3>
+    <div class="hint">ホームリフレメニューから届いた注文の文章を、そのまま貼り付けてください。</div>
+    <textarea id="pasteBox" aria-label="注文の文章" placeholder=""></textarea>
+    <div class="err" id="pasteErr" hidden></div>
+    <div class="btn-row"><button type="button" class="btn" id="importBtn">取り込む</button></div>
+  </div>
+
+  <!-- ダイヤル -->
+  <div class="card" id="dialCard" hidden>
+    <div class="dial-wrap" id="dialWrap">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="ring-bg" cx="100" cy="100" r="90"/>
+        <circle class="ring-fg" id="ringFg" cx="100" cy="100" r="90"/>
+      </svg>
+      <div class="dial-in">
+        <div class="dl-name" id="dlName"></div>
+        <div class="dl-time" id="dlTime"></div>
+        <div class="dl-sub" id="dlSub"></div>
+      </div>
+    </div>
+    <div id="ctrl"></div>
+  </div>
+
+  <!-- ステップ一覧 -->
+  <div class="card" id="listCard" hidden>
+    <div class="who" id="who"></div>
+    <div class="free-note" id="freeNote" hidden></div>
+    <div id="steps"></div>
+    <div class="total"><span>合計</span><span id="totalTime"></span></div>
+    <div id="listBtns">
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="repasteBtn">貼り付けなおす</button>
+        <button type="button" class="btn" id="startBtn">スタート</button>
+      </div>
+      <button type="button" class="small-link" id="soundTest">終わりの音を確認する</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- やめる確認 -->
+<div class="overlay" id="resetModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="msg">タイマーをやめて、<br>はじめに戻しますか？</div>
+    <div class="btn-row" style="margin-top:0">
+      <button type="button" class="btn ghost" id="resetNo">やめる</button>
+      <button type="button" class="btn" id="resetYes">戻す</button>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <div class="foot-stack">
+    <div class="data-note" id="aboutNote">
+      <button class="data-note-btn" onclick="toggleAboutNote()">
+        <span>✿ このアプリについて</span>
+        <span class="data-note-arrow">▼</span>
+      </button>
+      <div class="data-note-body">
+        <p>このアプリは、おうちでのリフレの施術時間を、ちょっと楽しく便利に計るために作られた個人制作のツールです。</p>
+        <p>画面を閉じたり、端末がスリープしたりすると、終わりの音が鳴らないことがあります。施術中は、画面をつけたままにしてお使いください。</p>
+        <p>作者（YUCCHI）は、アプリの内容・結果によって生じたいかなる損害についても責任を負いかねます。あらかじめご了承ください。</p>
+        <p>このアプリのコード・デザインは、作者（YUCCHI）が制作したものです。コードやデザインをそのまま複製・再配布・販売することはご遠慮ください。</p>
+      </div>
+    </div>
+    <div class="data-note" id="dataNote">
+      <button class="data-note-btn" onclick="toggleDataNote()">
+        <span>✿ データについて</span>
+        <span class="data-note-arrow">▼</span>
+      </button>
+      <div class="data-note-body">
+        <p>貼り付けた注文の内容と、タイマーの進み具合は、この端末のブラウザに保存されます。端末が異なると共有されません。</p>
+        <p>貼り付けた文章は、この端末の中だけで読み取られ、外に送られることはありません。</p>
+        <p>ブラウザの「履歴を消去」や「キャッシュ削除」を行うと、保存されたデータが消える場合があります。</p>
+        <p>ホーム画面（PCはデスクトップ）に追加して使うと、更新がすぐに反映されないことがあります。その時は、アプリを閉じて開き直すか、下のボタンで読み込み直してください。（保存データが消えることはありません）</p>
+        <button type="button" class="reload-latest-btn" onclick="reloadLatestVersion()">🔄 最新版を読み込み直す</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="x-footer-row">
+    <div class="last-updated">最終更新：2026.12.13</div>
+  </div>
+</div>
+
+<script>
+function toggleAboutNote() { document.getElementById('aboutNote').classList.toggle('open'); }
+function toggleDataNote() { document.getElementById('dataNote').classList.toggle('open'); }
+function reloadLatestVersion() { location.href = location.pathname + '?v=' + Date.now(); }
+
+(function () {
+  'use strict';
+
+  var KEY = 'yucchi_refre_timer_v1';   // 保存キー名は変えない（データが消えるため）
+  var MAX_STEPS = 40;
+  var CIRC = 2 * Math.PI * 90;
+  var BASE_TITLE = '施術タイマー';
+
+  /* status: idle(はじめ) / running / paused / wait(次を待つ) / done(すべて終わり) */
+  var S = { steps: [], free: [], name: '', idx: 0, status: 'idle', endAt: 0, remain: 0 };
+
+  function $(id) { return document.getElementById(id); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  function validStep(x) {
+    return x && typeof x.n === 'string' && typeof x.s === 'number' && x.s > 0;
+  }
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!d || !Array.isArray(d.steps)) return;
+      S.steps = d.steps.filter(validStep).slice(0, MAX_STEPS).map(function (x) {
+        return { n: x.n.slice(0, 30), s: Math.min(x.s, 10800), p: String(x.p || '').slice(0, 20), k: parseInt(x.k, 10) || 1 };
+      });
+      S.name = String(d.name || '').slice(0, 20);
+      S.free = Array.isArray(d.free) ? d.free.filter(function (x) { return typeof x === 'string'; }).map(function (x) { return x.slice(0, 30); }).slice(0, 10) : [];
+      S.idx = Math.max(0, Math.min(S.steps.length - 1, parseInt(d.idx, 10) || 0));
+      S.status = ['idle', 'running', 'paused', 'wait', 'done'].indexOf(d.status) >= 0 ? d.status : 'idle';
+      S.endAt = +d.endAt || 0;
+      S.remain = +d.remain || 0;
+      if (!S.steps.length) { S.status = 'idle'; S.idx = 0; }
+    } catch (e) {}
+  }
+
+  /* ---- 文章の読み取り ---- */
+  function parseOrder(text) {
+    var steps = [], free = [], name = '', part = '';
+    String(text).split(/\r?\n/).forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      var m = line.match(/^【(.+?)】/);
+      if (m) { part = m[1]; return; }
+      m = line.match(/^[・･●\-\*]\s*(.+?)\s*(?:[×xX✕]\s*\d+\s*)?[（(]\s*無料\s*[）)]/);
+      if (m) { if (free.length < 10) free.push(m[1].trim()); return; }
+      m = line.match(/^[・･●\-\*]\s*(.+?)\s*[×xX✕]\s*(\d+)\s*[（(]\s*(\d+)\s*分/);
+      if (m) {
+        var mins = parseInt(m[3], 10);
+        if (mins > 0 && steps.length < MAX_STEPS) steps.push({ n: m[1].trim(), s: mins * 60, p: part, k: parseInt(m[2], 10) });
+        return;
+      }
+      m = line.match(/^(.{1,20}?)\s*様\s*$/);
+      if (m && !name) name = m[1].trim();
+    });
+    return { steps: steps, free: free, name: name };
+  }
+
+  /* ---- 時間の表示 ---- */
+  function fmt(sec) {
+    sec = Math.max(0, Math.ceil(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (h ? h + ':' + p(m) : p(m)) + ':' + p(s);
+  }
+  function minText(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return s ? m + '分' + s + '秒' : m + '分';
+  }
+  function label(st) { return st.n + (st.k > 1 ? ' ×' + st.k : ''); }
+
+  /* ---- 音・バイブ・画面つけっぱなし ---- */
+  var ctx = null, alarmTimer = null, alarmN = 0, wakeLock = null;
+
+  var chimeEl = null, chimeReady = false;
+
+  /* チャイムの音を、WAVデータとして、アプリの中で作る（外部ファイルなし） */
+  function makeChimeUrl() {
+    var sr = 22050, len = Math.floor(sr * 2.2), data = new Float32Array(len);
+    [[880, 0], [1318.5, .28], [1760, .56]].forEach(function (a) {
+      var st = Math.floor(a[1] * sr);
+      for (var i = 0; i < sr * 1.5 && st + i < len; i++) {
+        var t = i / sr;
+        var env = Math.min(1, t / .03) * Math.exp(-3.2 * t);
+        data[st + i] += Math.sin(2 * Math.PI * a[0] * t) * env * .32;
+      }
+    });
+    var buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
+    function w(o, str) { for (var i = 0; i < str.length; i++) v.setUint8(o + i, str.charCodeAt(i)); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + len * 2, true); w(8, 'WAVEfmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, len * 2, true);
+    for (var i = 0; i < len; i++) {
+      var x = Math.max(-1, Math.min(1, data[i]));
+      v.setInt16(44 + i * 2, x * 32767, true);
+    }
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  function ensureAudio() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try {
+      if (!chimeEl) { chimeEl = new Audio(makeChimeUrl()); chimeEl.preload = 'auto'; }
+      if (!chimeReady) {
+        // はじめのタップのときに、無音で1回だけ再生して「鳴らしてよい」状態にする（マナーモードでも鳴る方式）
+        chimeEl.muted = true;
+        var p = chimeEl.play();
+        if (p && p.then) {
+          p.then(function () { chimeEl.pause(); chimeEl.currentTime = 0; chimeEl.muted = false; chimeReady = true; },
+                 function () { chimeEl.muted = false; });
+        }
+      }
+    } catch (e) {}
+    try {
+      if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    } catch (e) {}
+  }
+  function webChime() {
+    if (!ctx) return;
+    try {
+      var t0 = ctx.currentTime;
+      [[880, 0], [1318.5, .28], [1760, .56]].forEach(function (a) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = a[0];
+        g.gain.setValueAtTime(0.0001, t0 + a[1]);
+        g.gain.exponentialRampToValueAtTime(0.28, t0 + a[1] + .03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + a[1] + 1.4);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0 + a[1]); o.stop(t0 + a[1] + 1.5);
+      });
+    } catch (e) {}
+  }
+  function playChime() {
+    var done = false;
+    if (chimeEl && chimeReady) {
+      try {
+        chimeEl.currentTime = 0;
+        var p = chimeEl.play();
+        done = true;
+        if (p && p.catch) p.catch(webChime);
+      } catch (e) { done = false; }
+    }
+    if (!done) webChime();
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+  }
+  function startAlarm() {
+    stopAlarm();
+    playChime();
+    alarmN = 1;
+    alarmTimer = setInterval(function () {
+      if (++alarmN > 26) { stopAlarm(); return; }   // 約90秒で止まる
+      playChime();
+    }, 3400);
+  }
+  function stopAlarm() { if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; } }
+
+  function wakeOn() {
+    try {
+      if (navigator.wakeLock && !wakeLock) {
+        navigator.wakeLock.request('screen').then(function (l) {
+          wakeLock = l;
+          l.addEventListener('release', function () { wakeLock = null; });
+        }, function () {});
+      }
+    } catch (e) {}
+  }
+  function wakeOff() {
+    try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && (S.status === 'running' || S.status === 'wait' || S.status === 'paused')) wakeOn();
+  });
+
+  /* ---- 進める ---- */
+  function beginStep(i) {
+    S.idx = i;
+    S.endAt = Date.now() + S.steps[i].s * 1000;
+    S.remain = 0;
+    S.status = 'running';
+    save(); wakeOn(); render();
+  }
+  function startAll() { ensureAudio(); stopAlarm(); beginStep(0); }
+  function nextStep() { ensureAudio(); stopAlarm(); beginStep(S.idx + 1); }
+  function pause() { S.remain = Math.max(0, S.endAt - Date.now()); S.status = 'paused'; save(); render(); }
+  function resume() { ensureAudio(); S.endAt = Date.now() + S.remain; S.status = 'running'; save(); wakeOn(); render(); }
+  function addMinute() {
+    if (S.status === 'running') S.endAt += 60000;
+    else if (S.status === 'paused') S.remain += 60000;
+    save(); renderDial();
+  }
+  function finishStep(silent) {
+    S.status = S.idx >= S.steps.length - 1 ? 'done' : 'wait';
+    S.endAt = 0; S.remain = 0;
+    if (S.status === 'done') wakeOff();
+    save();
+    if (!silent) startAlarm();
+    render();
+  }
+  function resetAll() {
+    stopAlarm(); wakeOff();
+    S.status = 'idle'; S.idx = 0; S.endAt = 0; S.remain = 0;
+    save(); render();
+  }
+  function clearOrder() {
+    stopAlarm(); wakeOff();
+    S.steps = []; S.free = []; S.name = ''; S.idx = 0; S.status = 'idle'; S.endAt = 0; S.remain = 0;
+    save(); render();
+  }
+
+  /* ---- 画面 ---- */
+  function mkBtn(text, cls, fn) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn ' + (cls || '');
+    b.textContent = text;
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  function renderList() {
+    var box = $('steps');
+    box.innerHTML = '';
+    var total = 0, lastPart = '';
+    S.steps.forEach(function (st, i) {
+      total += st.s;
+      var cls = 'step';
+      if (S.status !== 'idle') {
+        var finished = S.status === 'done' || i < S.idx || (i === S.idx && S.status === 'wait');
+        if (finished) cls += ' done';
+        else if (i === S.idx) cls += ' now';
+        else if (i === S.idx + 1 && S.status === 'wait') cls += ' next';
+      }
+      var row = document.createElement('div');
+      row.className = cls;
+      var no = document.createElement('div');
+      no.className = 'no';
+      no.textContent = (cls.indexOf('done') >= 0) ? '✓' : (i + 1);
+      var nm = document.createElement('div');
+      nm.className = 'nm';
+      if (st.p && st.p !== lastPart) {
+        var sm = document.createElement('small');
+        sm.textContent = st.p;
+        nm.appendChild(sm);
+      }
+      lastPart = st.p || lastPart;
+      nm.appendChild(document.createTextNode(label(st)));
+      var tm = document.createElement('div');
+      tm.className = 'tm';
+      tm.textContent = minText(st.s);
+      row.appendChild(no); row.appendChild(nm); row.appendChild(tm);
+      box.appendChild(row);
+    });
+    $('totalTime').textContent = minText(total);
+    $('who').textContent = S.name ? S.name + ' 様' : '';
+    $('who').hidden = !S.name;
+    var fn = $('freeNote');
+    fn.hidden = !S.free.length;
+    fn.innerHTML = '';
+    if (S.free.length) {
+      var sm = document.createElement('small');
+      sm.textContent = '✿ 無料サービス（時間の制限なし）';
+      fn.appendChild(sm);
+      fn.appendChild(document.createTextNode(S.free.join('、')));
+    }
+  }
+
+  function renderCtrl() {
+    var c = $('ctrl');
+    c.innerHTML = '';
+    var next = S.steps[S.idx + 1];
+    if (S.status === 'running' || S.status === 'paused') {
+      var row = document.createElement('div');
+      row.className = 'btn-row';
+      row.appendChild(mkBtn(S.status === 'running' ? '一時停止' : '再開', '', S.status === 'running' ? pause : resume));
+      row.appendChild(mkBtn('＋1分', 'ghost', addMinute));
+      row.appendChild(mkBtn('やめる', 'ghost', function () { $('resetModal').classList.add('open'); }));
+      c.appendChild(row);
+    } else if (S.status === 'wait') {
+      var b = mkBtn('次へ：' + (next ? label(next) : ''), 'block big', nextStep);
+      b.style.marginTop = '12px';
+      c.appendChild(b);
+      var r2 = document.createElement('div');
+      r2.className = 'btn-row';
+      r2.appendChild(mkBtn('やめる', 'ghost', function () { $('resetModal').classList.add('open'); }));
+      c.appendChild(r2);
+    } else if (S.status === 'done') {
+      var r3 = document.createElement('div');
+      r3.className = 'btn-row';
+      r3.appendChild(mkBtn('もう一度', 'ghost', resetAll));
+      r3.appendChild(mkBtn('新しい注文', '', clearOrder));
+      c.appendChild(r3);
+    }
+  }
+
+  function renderDial() {
+    if (S.status === 'idle') { document.title = BASE_TITLE + ' | ✿ YUCCHI ✿'; return; }
+    var st = S.steps[S.idx];
+    var wrap = $('dialWrap'), fg = $('ringFg');
+    var next = S.steps[S.idx + 1];
+    wrap.className = 'dial-wrap' + (S.status === 'wait' ? ' wait' : S.status === 'done' ? ' done' : '');
+    fg.style.strokeDasharray = CIRC;
+    var nameEl = $('dlName'), timeEl = $('dlTime'), subEl = $('dlSub');
+    var pos = (S.idx + 1) + ' / ' + S.steps.length;
+    if (S.status === 'running' || S.status === 'paused') {
+      var rem = S.status === 'running' ? Math.max(0, S.endAt - Date.now()) : S.remain;
+      var sec = rem / 1000;
+      fg.style.strokeDashoffset = CIRC * (1 - Math.min(1, sec / st.s));
+      nameEl.textContent = label(st);
+      timeEl.textContent = fmt(sec);
+      timeEl.className = 'dl-time';
+      subEl.textContent = pos + (S.status === 'paused' ? ' ・ 一時停止中' : '') + (next ? ' ・ 次は ' + label(next) : ' ・ これが最後です');
+      document.title = fmt(sec) + '｜' + BASE_TITLE;
+    } else if (S.status === 'wait') {
+      fg.style.strokeDashoffset = 0;
+      nameEl.textContent = label(st);
+      timeEl.textContent = '終了です';
+      timeEl.className = 'dl-time txt';
+      subEl.textContent = pos + ' ・ 次は ' + (next ? label(next) : '');
+      document.title = '終了｜' + BASE_TITLE;
+    } else {
+      fg.style.strokeDashoffset = 0;
+      nameEl.textContent = '';
+      timeEl.textContent = 'おつかれさま';
+      timeEl.className = 'dl-time txt';
+      subEl.textContent = 'すべて終わりました';
+      document.title = '終了｜' + BASE_TITLE;
+    }
+  }
+
+  function render() {
+    var has = S.steps.length > 0;
+    $('pasteCard').hidden = has;
+    $('listCard').hidden = !has;
+    $('dialCard').hidden = S.status === 'idle' || !has;
+    $('listBtns').hidden = S.status !== 'idle';
+    if (has) renderList();
+    if (!$('dialCard').hidden) { renderCtrl(); }
+    renderDial();
+  }
+
+  /* ---- はじめ ---- */
+  load();
+  if (S.status === 'running' && S.endAt <= Date.now()) {
+    finishStep(true);   // 閉じている間に終わっていたら、音は鳴らさず追いつく
+  }
+  if (S.status === 'running' || S.status === 'wait' || S.status === 'paused') wakeOn();
+  render();
+
+  $('importBtn').addEventListener('click', function () {
+    var r = parseOrder($('pasteBox').value);
+    var err = $('pasteErr');
+    if (!r.steps.length) {
+      err.textContent = '注文を読み取れませんでした。ホームリフレメニューの「文章をコピー」を、そのまま貼り付けてください。';
+      err.hidden = false;
+      return;
+    }
+    err.hidden = true;
+    S.steps = r.steps; S.free = r.free; S.name = r.name; S.idx = 0; S.status = 'idle'; S.endAt = 0; S.remain = 0;
+    $('pasteBox').value = '';
+    save(); render();
+  });
+  $('startBtn').addEventListener('click', startAll);
+  $('soundTest').addEventListener('click', function () { ensureAudio(); setTimeout(playChime, 150); });
+  $('repasteBtn').addEventListener('click', clearOrder);
+  $('resetNo').addEventListener('click', function () { $('resetModal').classList.remove('open'); });
+  $('resetYes').addEventListener('click', function () { $('resetModal').classList.remove('open'); resetAll(); });
+  $('resetModal').addEventListener('click', function (e) { if (e.target === e.currentTarget) e.currentTarget.classList.remove('open'); });
+  document.addEventListener('pointerdown', ensureAudio, { passive: true });
+
+  setInterval(function () {
+    if (S.status === 'running') {
+      if (Date.now() >= S.endAt) { finishStep(false); return; }
+      renderDial();
+    }
+  }, 250);
+})();
+</script>
+</body>
+</html>
