@@ -586,7 +586,7 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
     on.innerHTML = '';
     if (S.opts.length) {
       var osm = document.createElement('small');
-      osm.textContent = '✿ オプション（時間は計りません）';
+      osm.textContent = '✿ オプション（時間の制限なし）';
       on.appendChild(osm);
       S.opts.forEach(function (o) {
         var r = document.createElement('div'); r.className = 'orow';
