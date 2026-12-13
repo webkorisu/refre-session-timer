@@ -228,7 +228,7 @@
         <button type="button" class="btn ghost" id="repasteBtn">貼り付けなおす</button>
         <button type="button" class="btn" id="startBtn">スタート</button>
       </div>
-      <button type="button" class="small-link" id="soundTest">終わりの音を確認する</button>
+      <button type="button" class="btn ghost block" id="soundTest" style="margin-top:8px">♪ 終わりの音を確認する</button>
     </div>
   </div>
 
@@ -403,7 +403,7 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
   }
 
   function ensureAudio() {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'transient'; } catch (e) {}   // 他のアプリの音楽を止めず、終わりの音の間だけ小さくする
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // マナーモードでも鳴らす
     try {
       if (!chimeEl) { chimeEl = new Audio(makeChimeUrl()); chimeEl.preload = 'auto'; }
       if (!chimeReady) {
