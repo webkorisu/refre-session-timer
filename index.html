@@ -109,12 +109,16 @@
     .step .no { width: 22px; height: 22px; border-radius: 50%; background: var(--primary-soft); color: var(--text-sub); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .step .nm { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; line-height: 1.45; }
     .step .nm small { display: block; font-size: 11px; color: var(--brand); letter-spacing: .08em; font-weight: 700; }
-    .step .tm { font-size: 14px; color: var(--text-sub); white-space: nowrap; }
+    .step .tm small { display: block; font-size: 12px; color: var(--text-sub); text-align: right; opacity: .85; }
+    .step .tm { font-size: 14px; color: var(--text-sub); white-space: nowrap; text-align: right; }
     .step.now { background: var(--secondary); }
     .step.now .no { background: var(--primary); color: #fff; }
     .step.next .no { background: #fff; border: 1.5px solid var(--primary); color: var(--primary); }
     .step.done { opacity: .5; }
     .step.done .no { background: var(--border); }
+    .receipt { margin-top: 14px; background: var(--secondary); border-radius: 12px; padding: 12px 14px; font-size: 12px; line-height: 1.9; color: var(--text); white-space: pre-wrap; }
+    .share-toast { position: fixed; left: 0; top: 0; z-index: 10000; background: var(--text); color: #fff; font-size: 11px; letter-spacing: .04em; padding: 6px 12px; border-radius: 8px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .share-toast.show { opacity: .92; }
     .free-note { margin: 4px 0 8px; background: var(--pink); border-radius: 12px; padding: 10px 14px; font-size: 14px; line-height: 1.7; }
     .free-note small { display: block; font-size: 11px; font-weight: 700; color: var(--brand); letter-spacing: .08em; }
     .total { margin-top: 10px; background: var(--secondary); border-radius: 10px; padding: 10px 14px; display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; }
@@ -203,6 +207,7 @@
       </div>
     </div>
     <div id="ctrl"></div>
+    <div class="receipt" id="receipt" hidden></div>
   </div>
 
   <!-- ステップ一覧 -->
@@ -267,6 +272,8 @@
   </div>
 </div>
 
+<div class="share-toast" id="shareToast" role="status" aria-live="polite"></div>
+
 <script>
 function toggleAboutNote() { document.getElementById('aboutNote').classList.toggle('open'); }
 function toggleDataNote() { document.getElementById('dataNote').classList.toggle('open'); }
@@ -294,7 +301,7 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
       var d = JSON.parse(localStorage.getItem(KEY) || 'null');
       if (!d || !Array.isArray(d.steps)) return;
       S.steps = d.steps.filter(validStep).slice(0, MAX_STEPS).map(function (x) {
-        return { n: x.n.slice(0, 30), s: Math.min(x.s, 10800), p: String(x.p || '').slice(0, 20), k: parseInt(x.k, 10) || 1 };
+        return { n: x.n.slice(0, 30), s: Math.min(x.s, 10800), p: String(x.p || '').slice(0, 20), k: parseInt(x.k, 10) || 1, y: Math.max(0, parseInt(x.y, 10) || 0) };
       });
       S.name = String(d.name || '').slice(0, 20);
       S.free = Array.isArray(d.free) ? d.free.filter(function (x) { return typeof x === 'string'; }).map(function (x) { return x.slice(0, 30); }).slice(0, 10) : [];
@@ -316,10 +323,10 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
       if (m) { part = m[1]; return; }
       m = line.match(/^[・･●\-\*]\s*(.+?)\s*(?:[×xX✕]\s*\d+\s*)?[（(]\s*無料\s*[）)]/);
       if (m) { if (free.length < 10) free.push(m[1].trim()); return; }
-      m = line.match(/^[・･●\-\*]\s*(.+?)\s*[×xX✕]\s*(\d+)\s*[（(]\s*(\d+)\s*分/);
+      m = line.match(/^[・･●\-\*]\s*(.+?)\s*[×xX✕]\s*(\d+)\s*[（(]\s*(\d+)\s*分(?:\s*[\/／]\s*[¥￥]\s*([\d,]+))?/);
       if (m) {
         var mins = parseInt(m[3], 10);
-        if (mins > 0 && steps.length < MAX_STEPS) steps.push({ n: m[1].trim(), s: mins * 60, p: part, k: parseInt(m[2], 10) });
+        if (mins > 0 && steps.length < MAX_STEPS) steps.push({ n: m[1].trim(), s: mins * 60, p: part, k: parseInt(m[2], 10), y: parseInt((m[4] || '0').replace(/,/g, ''), 10) || 0 });
         return;
       }
       m = line.match(/^(.{1,20}?)\s*様\s*$/);
@@ -339,6 +346,8 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
     var m = Math.floor(sec / 60), s = sec % 60;
     return s ? m + '分' + s + '秒' : m + '分';
   }
+  function yen(n) { return '¥' + n.toLocaleString('ja-JP'); }
+  function sumPrice() { var t = 0; S.steps.forEach(function (x) { t += x.y || 0; }); return t; }
   function label(st) { return st.n + (st.k > 1 ? ' ×' + st.k : ''); }
 
   /* ---- 音・バイブ・画面つけっぱなし ---- */
@@ -520,11 +529,12 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
       nm.appendChild(document.createTextNode(label(st)));
       var tm = document.createElement('div');
       tm.className = 'tm';
-      tm.textContent = minText(st.s);
+      tm.appendChild(document.createTextNode(minText(st.s)));
+      if (st.y) { var pr = document.createElement('small'); pr.textContent = yen(st.y); tm.appendChild(pr); }
       row.appendChild(no); row.appendChild(nm); row.appendChild(tm);
       box.appendChild(row);
     });
-    $('totalTime').textContent = minText(total);
+    $('totalTime').textContent = minText(total) + ' ・ ' + yen(sumPrice());
     $('who').textContent = S.name ? S.name + ' 様' : '';
     $('who').hidden = !S.name;
     var fn = $('freeNote');
@@ -536,6 +546,70 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
       fn.appendChild(sm);
       fn.appendChild(document.createTextNode(S.free.join('、')));
     }
+  }
+
+  function buildReceipt() {
+    var d = new Date();
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    var L = ['✿ ご利用ありがとうございました ✿'];
+    if (S.name) L.push(S.name + ' 様');
+    L.push(d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()));
+    L.push('', '【領収書】');
+    var tm = 0;
+    S.steps.forEach(function (x) { tm += x.s; L.push('・' + label(x) + '　' + yen(x.y || 0)); });
+    if (S.free.length) L.push('・無料サービス（' + S.free.join('、') + '）　無料');
+    L.push('', '施術時間：' + minText(tm), 'サービス料金：' + yen(sumPrice()));
+    L.push('', 'いつもご利用ありがとうございます。', 'またお待ちしております。');
+    return L.join('\n');
+  }
+  function copyPlain(text) {
+    return new Promise(function (resolve) {
+      function fb() {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+          document.body.appendChild(ta); ta.select();
+          var ok = document.execCommand('copy'); document.body.removeChild(ta); return ok;
+        } catch (e) { return false; }
+      }
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(function () { resolve(true); }, function () { resolve(fb()); });
+          return;
+        }
+      } catch (e) {}
+      resolve(fb());
+    });
+  }
+  var toastTimer = null;
+  function showToast(msg, btn) {
+    var t = $('shareToast');
+    t.textContent = msg; t.classList.remove('show');
+    var tw = t.offsetWidth, th = t.offsetHeight;
+    var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    var left = 8, top = 8;
+    if (btn) {
+      var r = btn.getBoundingClientRect();
+      left = r.left + r.width / 2 - tw / 2; top = r.bottom + 8;
+      if (top + th > vh - 8) top = r.top - th - 8;
+    }
+    left = Math.max(8, Math.min(left, vw - tw - 8)); top = Math.max(8, top);
+    t.style.left = left + 'px'; t.style.top = top + 'px';
+    void t.offsetWidth; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+  function sendReceipt(btn) {
+    var text = buildReceipt();
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      navigator.share({ text: text }).catch(function () {});
+      return;
+    }
+    copyPlain(text).then(function (ok) { showToast(ok ? 'コピーしました。LINEに貼り付けてください' : 'コピーできませんでした', btn); });
+  }
+  function copyReceipt(btn) {
+    copyPlain(buildReceipt()).then(function (ok) { showToast(ok ? 'コピーしました' : 'コピーできませんでした', btn); });
   }
 
   function renderCtrl() {
@@ -558,6 +632,12 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
       r2.appendChild(mkBtn('やめる', 'ghost', function () { $('resetModal').classList.add('open'); }));
       c.appendChild(r2);
     } else if (S.status === 'done') {
+      var sb = mkBtn('領収書とお礼をLINEで送る', 'block big', function (e) { sendReceipt(e.currentTarget); });
+      sb.style.marginTop = '12px';
+      c.appendChild(sb);
+      var cb = mkBtn('文章をコピー', 'ghost block', function (e) { copyReceipt(e.currentTarget); });
+      cb.style.marginTop = '8px';
+      c.appendChild(cb);
       var r3 = document.createElement('div');
       r3.className = 'btn-row';
       r3.appendChild(mkBtn('もう一度', 'ghost', resetAll));
@@ -609,6 +689,9 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
     $('listBtns').hidden = S.status !== 'idle';
     if (has) renderList();
     if (!$('dialCard').hidden) { renderCtrl(); }
+    var rc = $('receipt');
+    rc.hidden = S.status !== 'done';
+    if (S.status === 'done') rc.textContent = buildReceipt();
     renderDial();
   }
 
