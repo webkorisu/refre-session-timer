@@ -618,8 +618,9 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
   function buildReceipt() {
     var d = new Date();
     var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    var L = ['✿ ご利用ありがとうございました ✿'];
+    var L = [];
     if (S.name) L.push(S.name + ' 様');
+    L.push('Home Refre ✿ YUCCHI ✿ のご利用ありがとうございました。');
     L.push(d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()));
     L.push('', '【領収書】');
     S.steps.forEach(function (x) {
