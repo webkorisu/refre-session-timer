@@ -454,7 +454,7 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
     playChime();
     alarmN = 1;
     alarmTimer = setInterval(function () {
-      if (++alarmN > 26) { stopAlarm(); return; }   // 約90秒で止まる
+      if (++alarmN > 2) { stopAlarm(); return; }   // 2回鳴って止まる
       playChime();
     }, 3400);
   }
@@ -486,7 +486,17 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
     save(); wakeOn(); render();
   }
   function startAll() { ensureAudio(); stopAlarm(); beginStep(0); }
-  function nextStep() { ensureAudio(); stopAlarm(); beginStep(S.idx + 1); }
+  function nextStep() {
+    ensureAudio(); stopAlarm();
+    if (S.idx >= S.steps.length - 1) { S.status = 'done'; S.endAt = 0; S.remain = 0; wakeOff(); save(); render(); return; }
+    beginStep(S.idx + 1);
+  }
+  function extendOne() {   // 終わったあと、1分だけ延ばして、もう一度はかる
+    ensureAudio(); stopAlarm();
+    S.steps[S.idx].e = (S.steps[S.idx].e || 0) + 60;
+    S.endAt = Date.now() + 60000; S.remain = 0; S.status = 'running';
+    save(); wakeOn(); render();
+  }
   function pause() { S.remain = Math.max(0, S.endAt - Date.now()); S.status = 'paused'; save(); render(); }
   function resume() { ensureAudio(); S.endAt = Date.now() + S.remain; S.status = 'running'; save(); wakeOn(); render(); }
   function addMinute() {
@@ -514,9 +524,8 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
   }
   function finishStep(silent) {
     $('extModal').classList.remove('open');
-    S.status = S.idx >= S.steps.length - 1 ? 'done' : 'wait';
+    S.status = 'wait';
     S.endAt = 0; S.remain = 0;
-    if (S.status === 'done') wakeOff();
     save();
     if (!silent) startAlarm();
     render();
@@ -684,13 +693,17 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
       var row = document.createElement('div');
       row.className = 'btn-row';
       row.appendChild(mkBtn(S.status === 'running' ? '一時停止' : '再開', '', S.status === 'running' ? pause : resume));
-      row.appendChild(mkBtn('＋1分', 'ghost', askExtend));
       row.appendChild(mkBtn('やめる', 'ghost', function () { $('resetModal').classList.add('open'); }));
       c.appendChild(row);
     } else if (S.status === 'wait') {
-      var b = mkBtn('次へ：' + (next ? label(next) : ''), 'block big', nextStep);
+      var stc = S.steps[S.idx], ec = stc.e || 0;
+      var fee = Math.round((stc.y || 0) * (ec + 60) / stc.s) - Math.round((stc.y || 0) * ec / stc.s);
+      var b = mkBtn(next ? '次へ：' + label(next) : 'すべて終わる', 'block big', nextStep);
       b.style.marginTop = '12px';
       c.appendChild(b);
+      var xb = mkBtn('＋1分 延長する' + (fee > 0 ? '（＋' + yen(fee) + '）' : ''), 'ghost block', extendOne);
+      xb.style.marginTop = '8px';
+      c.appendChild(xb);
       var r2 = document.createElement('div');
       r2.className = 'btn-row';
       r2.appendChild(mkBtn('やめる', 'ghost', function () { $('resetModal').classList.add('open'); }));
@@ -734,7 +747,7 @@ function reloadLatestVersion() { location.href = location.pathname + '?v=' + Dat
       nameEl.textContent = label(st);
       timeEl.textContent = '終了です';
       timeEl.className = 'dl-time txt';
-      subEl.textContent = pos + ' ・ 次は ' + (next ? label(next) : '');
+      subEl.textContent = pos + (next ? ' ・ 次は ' + label(next) : ' ・ これが最後です') + (st.e ? ' ・ 延長 ＋' + minText(st.e) : '');
       document.title = '終了｜' + BASE_TITLE;
     } else {
       fg.style.strokeDashoffset = 0;
